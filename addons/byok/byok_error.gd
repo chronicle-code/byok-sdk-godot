@@ -39,6 +39,13 @@ static func network_error(msg: String) -> ByokError:
 	return err
 
 
+static func parse_error(msg: String) -> ByokError:
+	var err := ByokError.new()
+	err.message = msg
+	err.code = "parse_error"
+	return err
+
+
 func _to_string() -> String:
 	if code != "":
 		return "ByokError(%d, %s): %s" % [status, code, message]

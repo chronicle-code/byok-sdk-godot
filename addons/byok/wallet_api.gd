@@ -85,4 +85,6 @@ func _parse_response(result: Array) -> Dictionary:
 		return json.data
 	if response_code >= 400:
 		return {"error": ByokError.from_response(response_code, {})}
-	return {}
+	if json.parse(text) == OK and json.data is Array:
+		return {"data": json.data}
+	return {"error": ByokError.parse_error("Response was not a JSON object")}
