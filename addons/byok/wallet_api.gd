@@ -40,6 +40,40 @@ func get_wallet(user_id: String = "") -> Dictionary:
 	return _parse_response(result)
 
 
+## Create a Stripe Checkout session for wallet top-up.
+##
+## POST /api/v1/wallet/checkout
+##
+## [code]amount_cents[/code]: Amount in cents (100-50000). e.g. 1000 = $10.00
+## [code]success_url[/code]: Custom success redirect URL (optional).
+## [code]cancel_url[/code]: Custom cancel redirect URL (optional).
+##
+## Returns: Dictionary with key: checkout_url (Stripe Checkout URL to open in browser/webview)
+func checkout(amount_cents: int, success_url: String = "", cancel_url: String = "", user_id: String = "") -> Dictionary:
+	var uid: String = user_id if user_id != "" else _default_user_id
+	var url: String = _base_url + "/api/v1/wallet/checkout"
+	var headers: PackedStringArray = PackedStringArray([
+		"Authorization: Bearer " + _api_key,
+		"X-Byok-User: " + uid,
+		"Content-Type: application/json",
+	])
+	var body: Dictionary = {"amount_cents": amount_cents}
+	if success_url != "":
+		body["success_url"] = success_url
+	if cancel_url != "":
+		body["cancel_url"] = cancel_url
+	var http := HTTPRequest.new()
+	_client.add_child(http)
+	var err: int = http.request(url, headers, HTTPClient.METHOD_POST, JSON.stringify(body))
+	if err != OK:
+		http.queue_free()
+		return {"error": ByokError.network_error("HTTPRequest failed to start: %d" % err)}
+
+	var result: Array = await http.request_completed
+	http.queue_free()
+	return _parse_response(result)
+
+
 func _parse_response(result: Array) -> Dictionary:
 	var response_code: int = result[1]
 	var body: PackedByteArray = result[3]
